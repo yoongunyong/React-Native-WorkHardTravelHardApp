@@ -1,13 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, TouchableOpacity, TouchableWithoutFeedback, TextInput, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
 import { theme } from './color';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function App() {
 
   /* 변수 */
   const [working, setWorking] = useState(true);
   const [text, setText] = useState("");
+  const [toDos, setToDos] = useState([]);
+  const [travels, setTravels] = useState([]);
 
   /* 함수 */
   const work = () => {
@@ -19,16 +21,49 @@ export default function App() {
     setText("");
   }
   const onChangeText = (payload) => setText(payload);
-  const addTodo = (obj) => {
-    const inputText = obj.nativeEvent.text;
-    if(inputText === "") {
-      console.log("입력된 값이 없습니다.");
-      return ;
+  const addTodo = () => {
+    if(text === "") {
+      alert("입력된 값이 없습니다.");
+      return; 
     }
 
-    console.log("입력한 값은 다음과 같습니다 : ", inputText);
-    alert(inputText);
+    const trimmedText = text.trim();
+
+    const newTodo = {
+      id: Date.now(),
+      text: trimmedText
+    }
+
+    setToDos((prev) => {
+      return [...prev, newTodo];
+    })
+    alert("할일이 등록되었습니다.");
+    setText("");
   }
+
+  const addTravel = () => {
+     if(text === "") {
+      alert("입력된 값이 없습니다.");
+      return; 
+    }
+
+    const trimmedText = text.trim();
+
+    const newTravel = {
+      id: Date.now(),
+      text: trimmedText
+    }
+
+    setTravels((prev) => {
+      return [...prev, newTravel];
+    })
+    alert("여행지가 등록되었습니다.");
+    setText("");
+  }
+
+  useEffect(()=> {
+    setWorking()
+  }, [])
 
   return (
     <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -52,9 +87,24 @@ export default function App() {
               keyboardType='default'
               placeholderTextColor="red"
               returnKeyType='done'
-              onSubmitEditing={addTodo}
+              onSubmitEditing={working ? addTodo : addTravel}
             >
             </TextInput>
+          </View>
+          <View style={styles.todoContainer}>
+            {(working ? toDos : travels).length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>등록된 {working ? '해야 할 일이' : '여행지가'} 없습니다.</Text>
+              </View>
+            ) : (
+              (working ? toDos : travels).map((item) => {
+              return (
+                <View style={styles.todoContainer} key={item.id}>
+                    <Text style={styles.toDoText}>{item.text}</Text>
+                </View>
+              )
+              })
+            )}
           </View>
       </View>
       </TouchableWithoutFeedback>
@@ -85,5 +135,33 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     marginTop: 20,
     fontSize: 18
-  }
+  },
+ todoContainer: {
+    flex: 1, 
+  },
+  emptyContainer: {
+    flex: 1, 
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  emptyText: {
+    color: "white",
+    fontSize: 18,
+    fontWeight: "500",
+  },
+  toDo: {
+    backgroundColor: theme.grey, 
+    marginBottom: 10,           
+    paddingVertical: 18,        
+    paddingHorizontal: 25,      
+    borderRadius: 15,           
+    flexDirection: "row",       
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  toDoText: {
+    color: "white",             
+    fontSize: 16,
+    fontWeight: "500",
+  },
 });
