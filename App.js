@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, TouchableOpacity, TouchableWithoutFeedback, TextInput, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, TouchableWithoutFeedback, TextInput, KeyboardAvoidingView, Platform, Keyboard, ScrollView } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from './color';
 import { useEffect, useState } from 'react';
 
@@ -7,62 +8,74 @@ export default function App() {
 
   /* 변수 */
   const [working, setWorking] = useState(true);
-  const [text, setText] = useState("");
-  const [toDos, setToDos] = useState([]);
-  const [travels, setTravels] = useState([]);
+  const [inputText, setInputText] = useState("");
+  const [toDos, setToDos] = useState({});
+  const [travels, setTravels] = useState({});
 
   /* 함수 */
   const work = () => {
     setWorking(true);
-    setText("");
+    setInputText("");
   }
   const travel = () => {
     setWorking(false);
-    setText("");
+    setInputText("");
   }
-  const onChangeText = (payload) => setText(payload);
-  const addTodo = () => {
-    if(text === "") {
+  const onChangeText = (payload) => setInputText(payload);
+
+  const addTodo = async() => {
+    if(inputText === "") {
       alert("입력된 값이 없습니다.");
       return; 
     }
 
-    const trimmedText = text.trim();
+    const trimmedText = inputText.trim();
 
-    const newTodo = {
-      id: Date.now(),
-      text: trimmedText
-    }
+    const newTodo = {[Date.now()] : {text: trimmedText, work: working}};
+    const todoList = Object.assign({}, toDos, newTodo);
 
-    setToDos((prev) => {
-      return [...prev, newTodo];
-    })
+    await saveTodos(todoList);
+    setToDos(todoList);
     alert("할일이 등록되었습니다.");
-    setText("");
+    setInputText("");
   }
 
-  const addTravel = () => {
-     if(text === "") {
+  const addTravel = async() => {
+     if(inputText === "") {
       alert("입력된 값이 없습니다.");
       return; 
     }
 
-    const trimmedText = text.trim();
+    const trimmedText = inputText.trim();
 
-    const newTravel = {
-      id: Date.now(),
-      text: trimmedText
-    }
+    const newTravel = {[Date.now()] : {text: trimmedText, work: working}};
+    const travelList = Object.assign({}, travels, newTravel);
 
-    setTravels((prev) => {
-      return [...prev, newTravel];
-    })
+    await saveTravels(travelList);
+    setTravels(travelList);
     alert("여행지가 등록되었습니다.");
-    setText("");
+    setInputText("");
+  }
+
+  const saveTodos = async (toSave) => {
+    await AsyncStorage.setItem("@toDos", JSON.stringify(toSave))
+  };
+
+  const saveTravels = async (toSave) => {
+    await AsyncStorage.setItem("@travels", JSON.stringify(toSave))
+  };
+
+  const loadData = async() => {
+    const t = await AsyncStorage.getItem("@toDos");
+    const v = await AsyncStorage.getItem("@travels");
+
+    if(t) setToDos(JSON.parse(t));
+    if(v) setTravels(JSON.parse(v));
+    
   }
 
   useEffect(()=> {
-    setWorking()
+    loadData();
   }, [])
 
   return (
@@ -82,30 +95,32 @@ export default function App() {
             <TextInput 
               onChangeText={onChangeText}
               style={styles.input}
-              value={text}
+              value={inputText}
               placeholder={working ? 'Add a ToDo' : 'Where do you want to go?'}
               keyboardType='default'
-              placeholderTextColor="red"
+              placeholderTextColor="grey"
               returnKeyType='done'
               onSubmitEditing={working ? addTodo : addTravel}
             >
             </TextInput>
           </View>
-          <View style={styles.todoContainer}>
-            {(working ? toDos : travels).length === 0 ? (
+          <ScrollView>
+            {Object.keys(working ? toDos : travels).length === 0 ? (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyText}>등록된 {working ? '해야 할 일이' : '여행지가'} 없습니다.</Text>
               </View>
             ) : (
-              (working ? toDos : travels).map((item) => {
+              Object.keys(working ? toDos : travels).map((key) => {
+              const item = (working ? toDos[key] : travels[key]);
+              
               return (
-                <View style={styles.todoContainer} key={item.id}>
+                <View style={styles.toDo} key={key}>
                     <Text style={styles.toDoText}>{item.text}</Text>
                 </View>
               )
               })
             )}
-          </View>
+          </ScrollView>
       </View>
       </TouchableWithoutFeedback>
     </KeyboardAvoidingView>
@@ -133,7 +148,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 20,
     borderRadius: 30,
-    marginTop: 20,
+    marginVertical: 20,
     fontSize: 18
   },
  todoContainer: {
@@ -150,18 +165,15 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   toDo: {
-    backgroundColor: theme.grey, 
-    marginBottom: 10,           
-    paddingVertical: 18,        
-    paddingHorizontal: 25,      
-    borderRadius: 15,           
-    flexDirection: "row",       
-    alignItems: "center",
-    justifyContent: "space-between",
+    backgroundColor: theme.grey,
+    marginBottom: 10,
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+    borderRadius: 15
   },
   toDoText: {
-    color: "white",             
+    color: "white",
     fontSize: 16,
-    fontWeight: "500",
+    fontWeight: "500"
   },
 });
